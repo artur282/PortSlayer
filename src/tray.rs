@@ -9,6 +9,7 @@
 /// - Navegación entre páginas con indicador visual
 /// - Cierre individual y masivo de puertos
 /// - Actualización automática cada 10 segundos
+use ksni::blocking::TrayMethods;
 use ksni::{self, menu::StandardItem, menu::SubMenu, Tray};
 use std::process;
 use std::sync::{Arc, Mutex};
@@ -478,8 +479,9 @@ pub fn run_tray() {
     let ports_handle = tray.ports_handle();
 
     // Crear el servicio del system tray
-    let service = ksni::TrayService::new(tray);
-    let handle = service.handle();
+    let handle = tray
+        .spawn()
+        .expect("no se pudo iniciar el servicio del system tray");
 
     // Hilo de actualización automática cada 10 segundos
     std::thread::spawn(move || {
@@ -501,8 +503,8 @@ pub fn run_tray() {
         }
     });
 
-    // Ejecutar el servicio (bloquea el hilo principal)
-    if let Err(e) = service.run() {
-        log::error!("Error ejecutando el servicio de tray: {}", e);
+    // El servicio corre en segundo plano: mantener el hilo principal vivo.
+    loop {
+        std::thread::park();
     }
 }
